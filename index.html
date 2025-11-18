@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>今日のコーヒー＆ごはん適性診断</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Chart.js for radar chart -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-main: #f3f4fb;
+      --card-bg: #ffffff;
+      --text-main: #111827;
+      --text-sub: #6b7280;
+      --accent: #38bdf8;
+      --radius-xl: 18px;
+      --shadow-soft: 0 18px 45px rgba(15, 23, 42, 0.14);
+      --transition-fast: 0.2s ease-in-out;
+      --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-main);
+      background: radial-gradient(circle at top, #e0f2fe 0, #f9fafb 35%, #e5e7eb 100%);
+      color: var(--text-main);
+    }
+    .page {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 32px 16px 64px;
+    }
+    header {
+      margin-bottom: 24px;
+    }
+    header h1 {
+      font-size: 1.8rem;
+      margin: 0 0 8px;
+      letter-spacing: 0.05em;
+    }
+    header p {
+      margin: 0;
+      color: var(--text-sub);
+      font-size: 0.95rem;
+    }
+    .tagline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.08);
+      color: #0369a1;
+      font-size: 0.78rem;
+      margin-bottom: 10px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr);
+      gap: 24px;
+    }
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-soft);
+      padding: 20px 22px;
+    }
+    .card h2 {
+      margin-top: 0;
+      margin-bottom: 10px;
+      font-size: 1.1rem;
+    }
+    .card p.description {
+      margin-top: 0;
+      margin-bottom: 14px;
+      color: var(--text-sub);
+      font-size: 0.9rem;
+    }
+
+    .questions-group {
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .questions-group:last-of-type {
+      border-bottom: none;
+    }
+    .questions-group-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #4b5563;
+    }
+    .question-item {
+      margin-bottom: 8px;
+      font-size: 0.88rem;
+    }
+    .question-label {
+      display: block;
+      margin-bottom: 4px;
+    }
+    .scale {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: #6b7280;
+    }
+    .scale span.hint {
+      margin-left: 6px;
+      font-size: 0.75rem;
+      color: #9ca3af;
+    }
+    .scale label {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 4px 7px;
+      border-radius: 999px;
+      background: #f3f4f6;
+      cursor: pointer;
+      transition: background var(--transition-fast), transform var(--transition-fast);
+    }
+    .scale input {
+      cursor: pointer;
+    }
+    .scale label:hover {
+      background: #e0f2fe;
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      border: none;
+      border-radius: 999px;
+      padding: 10px 18px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: white;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 12px 25px rgba(59, 130, 246, 0.4);
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast),
+        filter var(--transition-fast);
+      margin-top: 6px;
+    }
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+      box-shadow: 0 16px 35px rgba(59, 130, 246, 0.45);
+    }
+
+    .result-card {
+      border-radius: 24px;
+      padding: 20px 20px 18px;
+      color: #0f172a;
+      position: relative;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr);
+      gap: 18px;
+    }
+    @media (max-width: 900px) {
+      .result-card {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .result-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+    }
+    .result-main-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+    .result-subtitle {
+      font-size: 0.82rem;
+      color: #1f2933;
+    }
+
+    .result-section-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin: 6px 0 4px;
+    }
+    .result-text {
+      font-size: 0.85rem;
+      color: #111827;
+      margin: 0 0 4px;
+      line-height: 1.5;
+    }
+    .result-small {
+      font-size: 0.8rem;
+      color: #4b5563;
+      margin: 0 0 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.8);
+      font-size: 0.78rem;
+      color: #374151;
+      margin-right: 4px;
+      margin-bottom: 4px;
+    }
+    .pill span.badge {
+      font-size: 0.8rem;
+    }
+
+    .list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.82rem;
+      color: #111827;
+    }
+    .list li {
+      margin-bottom: 3px;
+    }
+
+    .chains {
+      margin: 4px 0 0;
+      padding-left: 18px;
+      font-size: 0.78rem;
+      color: #4b5563;
+    }
+
+    .chart-wrapper {
+      background: rgba(255, 255, 255, 0.75);
+      border-radius: 20px;
+      padding: 10px 10px 4px;
+      box-shadow: 0 8px 16px rgba(15, 23, 42, 0.12);
+    }
+    .chart-wrapper h3 {
+      margin: 0 0 6px;
+      font-size: 0.88rem;
+    }
+    .axis-labels {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .axis-label {
+      font-size: 0.76rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.05);
+    }
+
+    .hidden {
+      display: none;
+    }
+    .error {
+      font-size: 0.8rem;
+      color: #b91c1c;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="tagline">
+        <span>☕</span><span>今日の気分で選ぶ、一杯と一皿</span>
+      </div>
+      <h1>今日のコーヒー＆ごはん適性診断</h1>
+      <p>
+        いまの“気分のかたち”を6つのパラメータで可視化して、<br />
+        今日いちばんしっくりくるコーヒーとごはんをレコメンドします。
+      </p>
+    </header>
+
+    <div class="layout">
+      <!-- 左：質問カード -->
+      <section class="card">
+        <h2>1. いまの気分に近いものを選んでください</h2>
+        <p class="description">
+          直感でOKです。1 = よくあてはまる ／ 5 = 全くあてはまらない
+        </p>
+
+        <!-- 深み欲 -->
+        <div class="questions-group">
+          <div class="questions-group-title">深み・どっしり感</div>
+          <div class="question-item">
+            <span class="question-label">Q1. 今日は、じっくり噛みしめたい音楽が聴きたい？</span>
+            <div class="scale">
+              <label><input type="radio" name="q1" value="1" />1</label>
+              <label><input type="radio" name="q1" value="2" />2</label>
+              <label><input type="radio" name="q1" value="3" />3</label>
+              <label><input type="radio" name="q1" value="4" />4</label>
+              <label><input type="radio" name="q1" value="5" />5</label>
+              <span class="hint">1 = とてもそう感じる</span>
+            </div>
+          </div>
+          <div class="question-item">
+            <span class="question-label">Q2. 重めの本・記事でも読めそうな気力はある？</span>
+            <div class="scale">
+              <label><input type="radio" name="q2" value="1" />1</label>
+              <label><input type="radio" name="q2" value="2" />2</label>
+              <label><input type="radio" name="q2" value="3" />3</label>
+              <label><input type="radio" name="q2" value="4" />4</label>
+              <label><input type="radio" name="q2" value="5" />5</label>
+            </div>
+          </div>
+          <div class="question-item">
+            <span class="question-label">Q3. 心の“奥のほう”を見たい気分はある？</span>
+            <div class="scale">
+              <label><input type="radio" name="q3" value="1" />1</label>
+              <label><input type="radio" name="q3" value="2" />2</label>
+              <label><input type="radio" name="q3" value="3" />3</label>
+              <label><input type="radio" name="q3" value="4" />4</label>
+              <label><input type="radio" name="q3" value="5" />5</label>
+            </div>
+          </div>
+          <div class="question-item">
+            <span class="question-label">Q4. 落ち着いた照明や暗めの空間に惹かれる？</span>
+            <div class="scale">
+              <label><input type="radio" name="q4" value="1" />1</label>
+              <label><input type="radio" name="q4" value="2" />2</label>
+              <label><input type="radio" name="q4" value="3" />3</label>
+              <label><input type="radio" name="q4" value="4" />4</label>
+              <label><input type="radio" name="q4" value="5" />5</label>
+            </div>
+          </div>
+          <div class="question-item">
+            <span class="question-label">Q5. 今日は“軽さ”より“どっしり感”を求めてる？</span>
+            <div class="scale">
+              <label><input type="radio" name="q5" value="1" />1</label>
+              <label><input type="radio" name="q5" value="2" />2</label>
+              <label><input type="radio" name="q5" value="3" />3</label>
+              <label><input type="radio" name="q5" value="4" />4</label>
+              <label><input type="radio" name="q5" value="5" />5</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 活力 -->
+        <div class="questions-group">
+          <div class="questions-group-title">活力・動きたい気分</div>
+          <div class="question-item">
+            <span class="question-label">Q6. 今日は歩くスピードがいつもより速い？</span>
+            <div class="scale">
+              <label><input type="radio" name="q6" value="1" />1</label>
+              <label><input type="radio" name="q6" value="2" />2</label>
+              <label><input type="radio" name="q6" value="3" />3</label>
+              <label><input type="radio" name="q6" value="4" />4</label>
+              <label><input type="radio" name="q6" value="5" />5</label>
+            </div>
+          </div>
+          <div class="question-item">
+            <span class="question-label">Q7. “すぐ行動したい”気持ちは強い？</span>
+            <div class="scale">
+              <label><input type="radio" name="q7" value="1" />1</label>
+              <label><input type="radio" name="q7" value="2" />2</label>
+              <label><input type="radio" name="q7" value="3" />3</label>
+              <label><input type="radio" name="q7" value="4" />4</label>
+              <label><input type="radio" name="q7" value="5" />5</label>
+            </div>
+          </div>
+          <div class="question-item">
+            <span class="question-label">Q8. 少し刺激のある香りに惹かれる？</span>
+            <div class="scale">
+              <label><input type="radio" name="q8" value="1" />1</label>
+              <label><input type="radio" name="q8" value="2" />2</label>
+              <label><input type="radio" name="q8" value="3" />3</label>
+              <label><input type="radio" name="q8" value="4" />4</label>
+              <label><input type="radio" name="q8" value="5" />5</label>
+            </div>
+          </div>
+          <div class="question-item">
+            <span class="question-label">Q9. 運動することに抵抗が少ない？</span>
+            <div class="scale">
+              <label><input type="radio" name="q9" value="1" />1</label>
+              <label><input type="radio" name="q9" value="2" />2</label>
+              <label><input type="radio" name="q9" value="3" />3</label>
+              <label><input type="radio" name="q9" value="4" />4</label>
+              <label><input type="radio" name="q9" value="5" />5</label>
+            </div>
+          </div>
+          <div class="question-item">
+            <span class="question-label">Q10. テンポの速い曲の方がしっくりくる？</span>
+            <div class="scale">
+              <label><input type="radio" name="q10" value="1" />1</label>
+              <label><input type="radio" name="q10" value="2" />2</label>
+              <label><input type="radio" name="q10" value="3" />3</label>
+              <label><input type="radio" name="q10" value="4" />4</label>
+              <label><input type="radio" name="q10" value="5" />5</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 逃避 -->
+        <div class="questions-group">
+          <div class="questions-group-title">現実から少し離れたい感覚</div>
+          <div class="question-item">
+            <span class="question-label">Q11. 今日は、SNSや動画を“ぼーっと眺めたい”気分？</span>
+            <div class="scale">
+              <label><input type="radio" name="q11" value="1" />1</label>
+              <label><input type="radio" name="q11" value="2" />2</label>
+              <label><input type="radio" name="q11" value="3" />3</label>
+              <label><input type="radio" name="q11" value="4" />4</label>
+              <label><input type="radio" name="q11" value="5" />5</label>
+            </div>
+          </div>
+          <div class="question-item">
+            <span class="question-label">Q12. 映画や小説の“架空の世界”に入り込みたい？</span>
+            <div class="scale">
+              <label><input type="radio" name="q12" value="1" />1</label>
+              <label><input type="radio" name="q12" value="2" />2</label>
+              <label><input type="radio" name="q12" value="3" />3</label>
+              <label><input type="radio" name="q12" value="4" />4</label>
+              <label><input type="radio" name="q12" value="5" />5</label>
+            </div>
+          </div>
+          <div class="question-item">
+            <span class="question-label">Q13. 考えごとから完全に離れたい？</span>
+            <div class="scale">
+              <label><input type="radio" name="q13" value="1" />1</label>
+              <label><input type="radio" name="q13" value="2" />2</label>
+              <label><input type="radio" name="q13" value="3" />3</label>
+              <label><input type="radio" name="q13" value="4" />4</label>
+              <label><input type="radio" name="q13" value="5" />5</label>
+            </div>
+          </div>
+          <div class="question-item">
+            <span class="question-label">Q14. 時間を忘れるようなことがしたい？</span>
+            <div class="scale">
+              <label><input type="radio" name="q14" value="1" />1</label>
+              <label><input type="radio" name="q14" value="2" />2</label>
+              <label><input type="radio" name="q14" value="3" />3</label>
+              <label><input type="radio" name="q14" value="4" />4</label>
+              <label><input type="radio" name="q14" value="5" />5</label>
+            </div>
+          </div>
+          <div class="question-item">
+            <span class="question-label">Q15. 逆に、“集中して片付けたい”気持ちの方が強い？</span>
+            <div class="scale">
+              <label><input type="radio" name="q15" value="1" />1</label>
+              <label><input type="radio" name="q15" value="2" />2</label>
+              <label><input type="radio" name="q15" value="3" />3</label>
+              <label><input type="radio" name="q15" value="4" />4</label>
+              <label><input type="radio" name="q15" value="5" />5</label>
+              <span class="hint">※ここは「集中側」判定用</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 社交性 -->
+        <div class="questions-group">
+          <div class="questions-group-title">人との距離感</div>
+          <div class="question-item">
+            <span class="question-label">Q16. 今日は誰かの声を聞くと安心しそう？</span>
+            <div class="scale">
+              <label><input type="radio" name="q16" value="1" />1</label>
+              <label><input type="radio" name="q16" value="2" />2</label>
+              <label><input type="radio" name="q16" value="3" />3</label>
+              <label><input type="radio" name="q16" value="4" />4</label>
+              <label><input type="radio" name="q16" value="5" />5</label>
+            </div>
+          </div>
+          <div class="question-item">
+            <span class="question-label">Q17. 知らない店や場所に行くと話しかけたい気分？</span>
+            <div class="scale">
+              <label><input type="radio" name="q17" value="1" />1</label>
+              <label><input type="radio" name="q17" value="2" />2</label>
+              <label><input type="radio" name="q17" value="3" />3</label>
+              <label><input type="radio" name="q17" value="4" />4</label>
+              <label><input type="radio" name="q17" value="5" />5</label>
+            </div>
+          </div>
+          <div class="question-item">
+            <span class="question-label">Q18. 家族・友達とゆっくり話したい？</span>
+            <div class="scale">
+              <label><input type="radio" name="q18" value="1" />1</label>
+              <label><input type="radio" name="q18" value="2" />2</label>
+              <label><input type="radio" name="q18" value="3" />3</label>
+              <label><input type="radio" name="q18" value="4" />4</label>
+              <label><input type="radio" name="q18" value="5" />5</label>
+            </div>
+          </div>
+          <div class="question-item">
+            <span class="question-label">Q19. 逆に、ひとりで静かに過ごすほうが落ち着く？</span>
+            <div class="scale">
+              <label><input type="radio" name="q19" value="1" />1</label>
+              <label><input type="radio" name="q19" value="2" />2</label>
+              <label><input type="radio" name="q19" value="3" />3</label>
+              <label><input type="radio" name="q19" value="4" />4</label>
+              <label><input type="radio" name="q19" value="5" />5</label>
+            </div>
+          </div>
+          <div class="question-item">
+            <span class="question-label">Q20. 雑踏のざわめきを“心地いい”と感じる？</span>
+            <div class="scale">
+              <label><input type="radio" name="q20" value="1" />1</label>
+              <label><input type="radio" name="q20" value="2" />2</label>
+              <label><input type="radio" name="q20" value="3" />3</label>
+              <label><input type="radio" name="q20" value="4" />4</label>
+              <label><input type="radio" name="q20" value="5" />5</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 冒険 -->
+        <div class="questions-group">
+          <div class="questions-group-title">新しいものに挑戦したい気分</div>
+          <div class="question-item">
+            <span class="question-label">Q21. 今日は“知らない味”に挑戦してみたい？</span>
+            <div class="scale">
+              <label><input type="radio" name="q21" value="1" />1</label>
+              <label><input type="radio" name="q21" value="2" />2</label>
+              <label><input type="radio" name="q21" value="3" />3</label>
+              <label><input type="radio" name="q21" value="4" />4</label>
+              <label><input type="radio" name="q21" value="5" />5</label>
+            </div>
+          </div>
+          <div class="question-item">
+            <span class="question-label">Q22. 普段しない行動ルートを選びたくなる？</span>
+            <div class="scale">
+              <label><input type="radio" name="q22" value="1" />1</label>
+              <label><input type="radio" name="q22" value="2" />2</label>
+              <label><input type="radio" name="q22" value="3" />3</label>
+              <label><input type="radio" name="q22" value="4" />4</label>
+              <label><input type="radio" name="q22" value="5" />5</label>
+            </div>
+          </div>
+          <div class="question-item">
+            <span class="question-label">Q23. 見たことないメニュー名に惹かれる？</span>
+            <div class="scale">
+              <label><input type="radio" name="q23" value="1" />1</label>
+              <label><input type="radio" name="q23" value="2" />2</label>
+              <label><input type="radio" name="q23" value="3" />3</label>
+              <label><input type="radio" name="q23" value="4" />4</label>
+              <label><input type="radio" name="q23" value="5" />5</label>
+            </div>
+          </div>
+          <div class="question-item">
+            <span class="question-label">Q24. 普段買わない色・柄を選びたくなる？</span>
+            <div class="scale">
+              <label><input type="radio" name="q24" value="1" />1</label>
+              <label><input type="radio" name="q24" value="2" />2</label>
+              <label><input type="radio" name="q24" value="3" />3</label>
+              <label><input type="radio" name="q24" value="4" />4</label>
+              <label><input type="radio" name="q24" value="5" />5</label>
+            </div>
+          </div>
+          <div class="question-item">
+            <span class="question-label">Q25. 直感で“今日は冒険しないほうが良い”と感じる？</span>
+            <div class="scale">
+              <label><input type="radio" name="q25" value="1" />1</label>
+              <label><input type="radio" name="q25" value="2" />2</label>
+              <label><input type="radio" name="q25" value="3" />3</label>
+              <label><input type="radio" name="q25" value="4" />4</label>
+              <label><input type="radio" name="q25" value="5" />5</label>
+              <span class="hint">※ここは「安全志向」判定用</span>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn-primary" id="submitBtn">診断する ☕</button>
+        <div class="error hidden" id="errorBox">
+          未回答の質問があります。すべて選んでから診断してください。
+        </div>
+      </section>
+
+      <!-- 右：結果カード -->
+      <section class="card">
+        <h2>2. 診断結果</h2>
+        <p class="description">
+          「診断する」を押すと、今日のスタンド表・キャラ・コーヒー・ごはんが表示されます。
+        </p>
+
+        <div id="resultContainer" class="hidden">
+          <div class="result-card" id="resultCard">
+            <div>
+              <div class="result-header">
+                <div class="result-icon" id="resultIcon">☕</div>
+                <div>
+                  <div class="result-main-title" id="moodTitle">
+                    今日の気分タイプ
+                  </div>
+                  <div class="result-subtitle" id="moodSubtitle">
+                    ここに今日のテーマが入ります
+                  </div>
+                </div>
+              </div>
+
+              <div class="result-section-title">今日の気分の説明</div>
+              <p class="result-text" id="moodDescription">
+                ここに6軸から生成した今日の気分説明が入ります。
+              </p>
+
+              <div class="result-section-title">映画・アニメのキャラで言うと</div>
+              <p class="result-text" id="characterLine">
+                今日は〇〇タイプ。世界との距離感やテンションが似ています。
+              </p>
+              <p class="result-small" id="characterDetail"></p>
+
+              <div class="result-section-title">今日のおすすめコーヒー</div>
+              <p class="result-text" id="coffeeSummary"></p>
+              <ul class="list" id="coffeeDetail"></ul>
+            </div>
+
+            <div>
+              <div class="chart-wrapper">
+                <h3>今日のスタンド表（気分の6パラメータ）</h3>
+                <canvas id="moodChart" height="160"></canvas>
+                <div class="axis-labels">
+                  <span class="axis-label">深み欲</span>
+                  <span class="axis-label">軽やかさ欲</span>
+                  <span class="axis-label">活力欲</span>
+                  <span class="axis-label">癒し欲</span>
+                  <span class="axis-label">逃避欲</span>
+                  <span class="axis-label">冒険欲</span>
+                </div>
+              </div>
+
+              <div class="result-section-title" style="margin-top: 10px;">
+                今日のごはん候補
+              </div>
+              <p class="result-small">
+                いちばん合いそうな一皿と、「今日は楽をしたい日」用のチェーン店候補です。
+              </p>
+              <ul class="list" id="foodList"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // 6軸の設定
+    const axisConfig = {
+      DEEPNESS: { // 深み欲
+        questions: [1, 2, 3, 4, 5],
+        weights: [1, 1, 1, 1, 1],
+        max: 25,
+        label: "深み欲",
+        color: "#c4b5fd",
+        emoji: "📚",
+      },
+      LIGHTNESS: { // 軽やかさ欲
+        questions: [17, 20],
+        weights: [1, 1],
+        max: 10,
+        label: "軽やかさ欲",
+        color: "#bae6fd",
+        emoji: "🌈",
+      },
+      ENERGY: { // 活力欲
+        questions: [6, 7, 8, 9, 10],
+        weights: [1, 1, 1, 1, 1],
+        max: 25,
+        label: "活力欲",
+        color: "#fed7aa",
+        emoji: "⚡",
+      },
+      SOOTHING: { // 癒し欲
+        questions: [16, 18, 19],
+        weights: [1, 1, 1],
+        max: 15,
+        label: "癒し欲",
+        color: "#fbcfe8",
+        emoji: "☕",
+      },
+      ESCAPE: { // 逃避欲
+        questions: [11, 12, 13, 14, 15],
+        weights: [1, 1, 1, 1, -1], // Q15は逆向き
+        max: 25,
+        label: "逃避欲",
+        color: "#bbf7d0",
+        emoji: "🌌",
+      },
+      ADVENTURE: { // 冒険欲
+        questions: [21, 22, 23, 24, 25],
+        weights: [1, 1, 1, 1, -1], // Q25は逆向き
+        max: 25,
+        label: "冒険欲",
+        color: "#fef9c3",
+        emoji: "🧭",
+      },
+    };
+
+    // 軸ごとの コーヒー＆ごはん推奨データ
+    const moodMapping = {
+      DEEPNESS: {
+        moodTitle: "しっとり深呼吸モード",
+        moodSubtitle: "余韻とコクにひたりたい一日",
+        moodDescription:
+          "心の奥のほうに少し重みがあって、落ち着いた時間をじっくり味わいたい日。刺激よりも、深く染み込んでくるような味や空気がしっくりきます。派手さは要らないけれど、「ちゃんと自分を満たしてくれるもの」が欲しいモードです。",
+        character: {
+          name: "ハク（千と千尋の神隠し）",
+          detail:
+            "静かで落ち着いているけれど、内側に強い芯と深さを秘めたタイプ。言葉数は少なくても、世界と丁寧に向き合う感覚が今のあなたに近いかも。",
+        },
+        coffeeSummary: "今日は、深煎りでコクのある一杯が似合います。",
+        coffeeDetail: [
+          "産地：インドネシア（マンデリン）、コロンビアなどコクのある豆",
+          "焙煎：深煎り寄り（フルシティ〜フレンチ）",
+          "風味：ナッツ、ココア、アーシーな香り",
+          "スタバなら：スマトラ、カフェベロナ、フレンチロースト",
+        ],
+        foods: [
+          {
+            title: "メイン候補：ビーフシチュー / 牛すじ煮込み / ハンバーグ",
+            desc: "じっくり煮込まれた旨味や、肉のコクをしっかり感じられる一皿。静かに自分を満たしたい深みモードにぴったりです。",
+            chains: [
+              "松屋：ビーフシチュー系メニュー",
+              "ガスト：ハンバーグ系メニュー",
+              "やよい軒：ハンバーグ定食・味噌カツ定食",
+            ],
+          },
+          {
+            title: "和寄りなら：もつ鍋 / サバ味噌 / うな重",
+            desc: "もつ鍋やサバ味噌、うな重のような“じわっとくる和の濃さ”も、深み欲が高い日に相性◎。",
+            chains: [
+              "チェーン鍋屋：もつ鍋メニュー",
+              "やよい軒・大戸屋：焼き魚定食系",
+              "うなぎチェーン：うな重（ご褒美Day用）",
+            ],
+          },
+        ],
+      },
+      LIGHTNESS: {
+        moodTitle: "ふわっと軽やかモード",
+        moodSubtitle: "身体も心も軽くしておきたい一日",
+        moodDescription:
+          "重たさよりも、すっと抜けるような軽さや爽やかさを欲している日。がっつりしたものより、動ける余白を残しておきたい感覚です。風通しのいい場所や、さっぱりした味がフィットしそう。",
+        character: {
+          name: "ルフィ（ONE PIECE）",
+          detail:
+            "深く考え込みすぎず、そのときの風と気分で動けるタイプ。軽やかで、でもまっすぐなエネルギーを持っている感じが今日のあなたに近いかもしれません。",
+        },
+        coffeeSummary: "今日は、明るい酸味のある浅煎りコーヒーが合いそう。",
+        coffeeDetail: [
+          "産地：エチオピア、グアテマラなど爽やかな酸味の豆",
+          "焙煎：浅煎り〜中浅煎り",
+          "風味：ベリー、レモン、フローラル系の香り",
+          "スタバなら：ウィローブレンド、ライトノートブレンド、ブロンドエスプレッソ",
+        ],
+        foods: [
+          {
+            title: "メイン候補：サラダボウル / サンドイッチ / しゃぶしゃぶ（野菜多め）",
+            desc: "お腹も気持ちも軽く保てる一皿。野菜中心のしゃぶしゃぶも“軽さ＋満足感”のバランスが良いです。",
+            chains: [
+              "サブウェイ：えびアボカド、ローストチキン",
+              "スタバ：チキンサラダラップ",
+              "しゃぶ葉：野菜多めのしゃぶしゃぶ",
+            ],
+          },
+          {
+            title: "麺でいくなら：冷製パスタ / そうめん / あっさり焼きそば",
+            desc: "つるっと入る冷たい麺や、野菜多めのソース焼きそばで、軽くエネルギー補給。",
+            chains: [
+              "コンビニ：冷製パスタ・そうめんコーナー",
+              "お好み焼き・鉄板焼き系：焼きそば",
+            ],
+          },
+        ],
+      },
+      ENERGY: {
+        moodTitle: "ギア上げ準備モード",
+        moodSubtitle: "ここからもう少し動きたい一日",
+        moodDescription:
+          "身体も頭も、もう少しだけギアを上げたい感じの日。眠気を吹き飛ばしたい、だるさを振り切りたい、といった方向のエネルギー欲が高まっています。少し辛いものや、カフェイン強めの一杯がスイッチになりそう。",
+        character: {
+          name: "スパイダーマン（ピーター）",
+          detail:
+            "軽快に動き回りながら、状況を切り開いていくタイプ。ちょっとテンションを上げていきたい今日の感覚に近いかもしれません。",
+        },
+        coffeeSummary: "今日は、キレのある中〜深煎りコーヒーでスイッチオン。",
+        coffeeDetail: [
+          "産地：ケニア、タンザニアなどシャープな酸味のある豆",
+          "焙煎：中煎り〜深煎り",
+          "風味：シトラス、スパイス、キレのある後味",
+          "スタバなら：パイクプレイスロースト、カティカティブレンド（季節）",
+        ],
+        foods: [
+          {
+            title: "メイン候補：辛口カレー / 麻婆豆腐 / 焼肉 / ステーキ",
+            desc: "スパイスや肉のパワーで、エネルギーを一気に底上げ。がっつり食べて“よし行くか”に切り替えたいときに。",
+            chains: [
+              "CoCo壱：辛さ3〜5あたりのカレー",
+              "日高屋：麻婆豆腐定食",
+              "焼肉チェーン：焼肉ランチ",
+              "ステーキチェーン：ステーキランチ",
+            ],
+          },
+          {
+            title: "B級パワー飯：唐揚げ / 餃子 / チャーハン / 焼きそば",
+            desc: "手っ取り早くテンションを上げたいなら、油と炭水化物の力を借りるのもアリ。",
+            chains: [
+              "からあげチェーン：唐揚げ弁当",
+              "日高屋・餃子の王将：餃子＆チャーハン",
+              "やきそば専門店・鉄板焼き：焼きそば",
+            ],
+          },
+        ],
+      },
+      SOOTHING: {
+        moodTitle: "ほっと一息モード",
+        moodSubtitle: "安心とぬくもりを補給したい一日",
+        moodDescription:
+          "今日は頑張るよりも、“ちゃんと休む”方向に舵を切った方がよさそうな日。心地よい声、温かい飲み物、優しい味。そんなものに囲まれて、ふわっと緩みたい感覚が強めです。",
+        character: {
+          name: "トトロ（となりのトトロ）",
+          detail:
+            "そこにいるだけで、周りの空気を少し柔らかくしてくれる存在。静かに、でもちゃんと支えてくれる雰囲気が今日のあなたと重なります。",
+        },
+        coffeeSummary:
+          "今日は、ミルクとの相性が良い中煎りコーヒーやカフェラテがぴったり。",
+        coffeeDetail: [
+          "産地：ブラジル、メキシコなど優しい甘みのある豆",
+          "焙煎：中煎り",
+          "風味：ナッツ、ミルキー、やわらかな甘み",
+          "スタバなら：パイクプレイスロースト、ブラジル、カフェミスト／ラテ系",
+        ],
+        foods: [
+          {
+            title: "メイン候補：おでん / とりそぼろ丼 / 唐揚げ定食",
+            desc: "出汁のやさしさや、素朴な丼もの、カリッとした唐揚げなど“安心できる味”が癒しモードにはよく効きます。",
+            chains: [
+              "コンビニ：おでん",
+              "すき家：とりそぼろ丼",
+              "からあげチェーン・定食屋：唐揚げ定食",
+            ],
+          },
+          {
+            title: "ちょっとリッチに：しゃぶしゃぶ",
+            desc: "熱い湯気とぽん酢やごまだれの香りが、ゆっくり心と身体をほぐしてくれます。",
+            chains: ["しゃぶ葉など：しゃぶしゃぶ食べ放題"],
+          },
+        ],
+      },
+      ESCAPE: {
+        moodTitle: "ふわっと現実逃避モード",
+        moodSubtitle: "半歩だけ別世界に行きたい一日",
+        moodDescription:
+          "現実に向き合うのにちょっと疲れて、少しだけ違う世界に意識を飛ばしたい日。仕事や勉強から距離を取りつつ、甘さやとろける感じ、非日常の味でふわっと現実逃避したい気分です。",
+        character: {
+          name: "シータ（天空の城ラピュタ）",
+          detail:
+            "本当は芯が強いけれど、時々世界から距離をとって静かに揺れたくなるタイプ。空に浮かぶような感覚が、今日の「逃避気分」と重なります。",
+        },
+        coffeeSummary:
+          "今日は、少し甘めでデザートとも相性の良い一杯やラテ系がおすすめ。",
+        coffeeDetail: [
+          "産地：コスタリカ、パナマなどやわらかく甘い印象の豆",
+          "焙煎：浅〜中煎り",
+          "風味：トロピカルフルーツ、甘い香り、なめらかな口当たり",
+          "スタバなら：グアテマラアンティグア、ラテ／キャラメルマキアートなど",
+        ],
+        foods: [
+          {
+            title: "メイン候補：クリームパスタ / オムライス / もんじゃ焼き",
+            desc: "とろっとしたソースや卵、ゆるい食感のもんじゃ焼きなど、“輪郭のあいまいな味”が現実感をやわらげてくれます。",
+            chains: [
+              "コンビニ：クリーム系パスタ",
+              "ファミレス：オムライス系",
+              "もんじゃ焼き店：もんじゃ",
+            ],
+          },
+          {
+            title: "B級逃避ルート：焼きそば / チャーハン",
+            desc: "ソースの香りや油の香ばしさで、一瞬だけ“何も考えなくていい時間”に飛べます。",
+            chains: ["日高屋・王将：焼きそば／チャーハン"],
+          },
+        ],
+      },
+      ADVENTURE: {
+        moodTitle: "味で旅に出たいモード",
+        moodSubtitle: "ちょっと新しい世界をかじりたい一日",
+        moodDescription:
+          "今日は、いつもの自分から半歩抜け出してみたい日。味・場所・雰囲気のどれか一つくらいは新しいものに触れてみたい感覚が強めです。大きな冒険じゃなくていいけれど、“知らない味”が心を刺激してくれそう。",
+        character: {
+          name: "岸部露伴（ジョジョの奇妙な冒険）",
+          detail:
+            "不安も抱えつつ、それでも新しい世界に飛び込んでいくタイプ。ちょっと怖いけれど、知らないものを体験したくなる感覚が今日のあなたに似ています。",
+        },
+        coffeeSummary:
+          "今日は、シングルオリジンの浅煎りや、期間限定の豆で小さく冒険を。",
+        coffeeDetail: [
+          "産地：パナマ（ゲイシャ）、ルワンダなど個性の強い豆",
+          "焙煎：浅煎り（香り・酸味がしっかり感じられるもの）",
+          "風味：フローラル、フルーティ、特徴的な香り",
+          "スタバなら：シングルオリジン系／期間限定ビーンズ",
+        ],
+        foods: [
+          {
+            title: "メイン候補：アジアごはん（ガパオ、フォーなど）＋餃子",
+            desc: "ハーブや香辛料の効いたアジアごはんに、ニンニク強めの餃子を合わせると“味の旅感”が一気に加速します。",
+            chains: [
+              "アジアン系チェーン：ガパオ・フォーなど",
+              "餃子の王将：餃子定食",
+            ],
+          },
+          {
+            title: "鉄板の冒険：焼肉 / 期間限定バーガー / 変わり種焼きそば",
+            desc: "部位やタレを選べる焼肉や、期間限定バーガー、変わり種の焼きそばは“安全圏の中の冒険”にちょうどいい選択肢。",
+            chains: [
+              "焼肉チェーン：焼肉ランチ",
+              "モスバーガー：期間限定バーガー",
+              "ケンタッキー：レッドホット系",
+              "丸亀製麺：季節限定うどん",
+            ],
+          },
+        ],
+      },
+    };
+
+    function calcAxisScores(answers) {
+      const result = {};
+
+      for (const [axis, cfg] of Object.entries(axisConfig)) {
+        let raw = 0;
+        cfg.questions.forEach((q, idx) => {
+          const ans = answers[q];
+          if (!ans) return;
+          const base = 6 - ans; // 1→5点, 5→1点
+          const w = cfg.weights[idx];
+          raw += base * w;
+        });
+        if (raw < 0) raw = 0;
+        if (raw > cfg.max) raw = cfg.max;
+        const normalized = Math.round((raw / cfg.max) * 100);
+        result[axis] = normalized;
+      }
+      return result;
+    }
+
+  // キャラ診断：一番強い軸に対応するキャラを出す
+function pickCharacter(scores) {
+  const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+  const topAxis = sorted[0][0]; // DEEPNESS / LIGHTNESS / ENERGY / SOOTHING / ESCAPE / ADVENTURE
+
+  switch (topAxis) {
+    case "DEEPNESS":
+      return moodMapping.DEEPNESS.character;   // ハク（千と千尋の神隠し）
+    case "LIGHTNESS":
+      return moodMapping.LIGHTNESS.character;  // ルフィ（ONE PIECE）
+    case "ENERGY":
+      return moodMapping.ENERGY.character;     // スパイダーマン（マーベル）
+    case "SOOTHING":
+      return moodMapping.SOOTHING.character;   // トトロ（となりのトトロ）
+    case "ESCAPE":
+      return moodMapping.ESCAPE.character;     // シータ（天空の城ラピュタ）
+    case "ADVENTURE":
+      return moodMapping.ADVENTURE.character;  // 岸部露伴（ジョジョの奇妙な冒険）
+    default:
+      return moodMapping.DEEPNESS.character;
+  }
+}
+
+
+    let chartInstance = null;
+
+    function updateChart(scores) {
+      const ctx = document.getElementById("moodChart").getContext("2d");
+      const labels = [
+        "深み欲",
+        "軽やかさ欲",
+        "活力欲",
+        "癒し欲",
+        "逃避欲",
+        "冒険欲",
+      ];
+      const data = [
+        scores.DEEPNESS,
+        scores.LIGHTNESS,
+        scores.ENERGY,
+        scores.SOOTHING,
+        scores.ESCAPE,
+        scores.ADVENTURE,
+      ];
+
+      if (chartInstance) {
+        chartInstance.data.datasets[0].data = data;
+        chartInstance.update();
+        return;
+      }
+
+      chartInstance = new Chart(ctx, {
+        type: "radar",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "今日の気分",
+              data,
+              fill: true,
+              backgroundColor: "rgba(56, 189, 248, 0.25)",
+              borderColor: "rgba(37, 99, 235, 1)",
+              pointBackgroundColor: "rgba(37, 99, 235, 1)",
+              pointRadius: 3,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          scales: {
+            r: {
+              suggestedMin: 0,
+              suggestedMax: 100,
+              angleLines: { color: "rgba(148, 163, 184, 0.4)" },
+              grid: { color: "rgba(148, 163, 184, 0.3)" },
+              pointLabels: {
+                font: { size: 10 },
+                color: "#374151",
+              },
+              ticks: {
+                display: false,
+              },
+            },
+          },
+          plugins: {
+            legend: { display: false },
+          },
+        },
+      });
+    }
+
+    function pickTopAxis(scores) {
+      const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+      return sorted[0][0];
+    }
+
+    function buildFoodList(axisKey) {
+      const axisData = moodMapping[axisKey];
+      if (!axisData) return [];
+      return axisData.foods || [];
+    }
+
+    function buildMoodText(scores, axisKey) {
+      const axisData = moodMapping[axisKey];
+      if (!axisData) return { title: "", subtitle: "", desc: "" };
+
+      return {
+        title: axisData.moodTitle,
+        subtitle: axisData.moodSubtitle,
+        desc: axisData.moodDescription,
+      };
+    }
+
+    document.getElementById("submitBtn").addEventListener("click", () => {
+      const answers = {};
+      let missing = false;
+      for (let i = 1; i <= 25; i++) {
+        const group = document.querySelector(`input[name="q${i}"]:checked`);
+        if (!group) {
+          missing = true;
+        } else {
+          answers[i] = Number(group.value);
+        }
+      }
+      const errorBox = document.getElementById("errorBox");
+      if (missing) {
+        errorBox.classList.remove("hidden");
+        return;
+      } else {
+        errorBox.classList.add("hidden");
+      }
+
+      const scores = calcAxisScores(answers);
+      const topAxis = pickTopAxis(scores);
+      const axisInfo = axisConfig[topAxis];
+      const moodData = moodMapping[topAxis];
+      const moodText = buildMoodText(scores, topAxis);
+      const character = pickCharacter(scores);
+
+      updateChart(scores);
+
+      const resultContainer = document.getElementById("resultContainer");
+      const resultCard = document.getElementById("resultCard");
+      const resultIcon = document.getElementById("resultIcon");
+      const moodTitle = document.getElementById("moodTitle");
+      const moodSubtitle = document.getElementById("moodSubtitle");
+      const moodDescription = document.getElementById("moodDescription");
+      const characterLine = document.getElementById("characterLine");
+      const characterDetail = document.getElementById("characterDetail");
+      const coffeeSummary = document.getElementById("coffeeSummary");
+      const coffeeDetail = document.getElementById("coffeeDetail");
+      const foodList = document.getElementById("foodList");
+
+      const bgColor = axisInfo.color || "#e5e7eb";
+      resultCard.style.background = `radial-gradient(circle at top left, #ffffff 10%, ${bgColor} 60%, #ffffff 100%)`;
+      resultIcon.textContent = axisInfo.emoji || "☕";
+
+      moodTitle.textContent = moodText.title || "今日の気分タイプ";
+      moodSubtitle.textContent = moodText.subtitle || "";
+      moodDescription.textContent = moodText.desc || "";
+
+      characterLine.textContent = `今日は「${character.name}」タイプに近い日。`;
+      characterDetail.textContent = character.detail || "";
+
+      coffeeSummary.textContent = moodData.coffeeSummary;
+      coffeeDetail.innerHTML = "";
+      moodData.coffeeDetail.forEach((line) => {
+        const li = document.createElement("li");
+        li.textContent = line;
+        coffeeDetail.appendChild(li);
+      });
+
+      foodList.innerHTML = "";
+      const foods = buildFoodList(topAxis);
+      foods.forEach((food) => {
+        const li = document.createElement("li");
+        li.innerHTML = `<strong>${food.title}</strong> – ${food.desc}`;
+        if (food.chains && food.chains.length) {
+          const ul = document.createElement("ul");
+          ul.className = "chains";
+          food.chains.forEach((c) => {
+            const cli = document.createElement("li");
+            cli.textContent = c;
+            ul.appendChild(cli);
+          });
+          li.appendChild(ul);
+        }
+        foodList.appendChild(li);
+      });
+
+      resultContainer.classList.remove("hidden");
+      resultContainer.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  </script>
+</body>
+</html>
